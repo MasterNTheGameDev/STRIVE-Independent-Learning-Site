@@ -1,0 +1,15 @@
+These are instructions for how to access STRIVE Independent Learning.
+
+To access the experience, visit the url https://masternthegamedev.github.io/STRIVE-Independent-Learning-Site/. You will land on the front page. Then, after reading the introduction, scroll
+down to the Modules section and click on either Module 1 or 2 to get started with the experience. Go through each of the 5 initial lessons, read them, and when promted, type in 
+answers in the Knowledge Checks. 
+
+Only once you have gone through all 5 initial lessons, go to the assessments: first, do the quizzes to the best of your ability. Submit the answers when done.
+Then, do the activities: create files based on the assignment and submit them. Finally, once you have done that and only once you have done that, advance to the survey section,
+answer the survey questions, and once you have answered them all, click submit.\
+
+The technology, GitHub Pages, can be found here: https://docs.github.com/en/pages. The experience is embedded in the website itself, as are the assessments
+(knowledge checks, quizzes, activities, and surveys).
+
+
+

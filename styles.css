@@ -129,11 +129,15 @@ nav {
     text-align: center;
 }
 
+.nav-links a,
 .module-navigation-item h3 a {
     color: #176f65;
+    font-weight: 700;
     text-decoration: none;
 }
 
+.nav-links a:hover,
+.nav-links a:focus-visible,
 .module-navigation-item h3 a:hover,
 .module-navigation-item h3 a:focus-visible {
     text-decoration: underline;
