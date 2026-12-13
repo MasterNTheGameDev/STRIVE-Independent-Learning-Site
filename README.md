@@ -1,4 +1,6 @@
-# STRIVE local response prototype
+# STRIVE-Independent-Learning-Site: local response prototype
+
+This is where I will store the files for my STRIVE project.
 
 This is a local-only prototype for testing response collection. The course pages do not send data to a public service. The server listens on `127.0.0.1`; do not expose it to a network or use it to collect real learner data.
 
@@ -46,3 +48,5 @@ This prototype is not an account system, a production database service, or a fin
 ## Tests
 
 Run `npm test` for database/API tests. Tests use temporary databases and do not touch the default response database.
+# STRIVE-Independent-Learning-Site
+This is where I will store the files for my STRIVE project.
