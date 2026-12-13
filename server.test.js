@@ -176,6 +176,13 @@ test("scores the multi-select budgeting question and stores optional survey choi
 	assert.deepEqual(JSON.parse(savedSurveyAnswer.answer_json), surveyAnswers.q9);
 });
 
+test("serves index.html at the site root", async (t) => {
+	const { url } = await startTestServer(t);
+	const homeResponse = await fetch(url);
+	assert.equal(homeResponse.status, 200);
+	assert.match(await homeResponse.text(), /<title>STRIVE Independent Learning Front Page<\/title>/);
+});
+
 test("does not expose response records through the HTTP API", async (t) => {
 	const { url } = await startTestServer(t);
 	const response = await fetch(`${url}/api/submissions`);

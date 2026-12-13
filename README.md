@@ -2,6 +2,12 @@
 
 This is where I will store the files for my STRIVE project.
 
+## Publish the static pages with GitHub Pages
+
+The repository root contains `index.html`, which GitHub Pages uses as the site's homepage. In the repository's **Settings → Pages**, set **Build and deployment** to **Deploy from a branch**, select the `main` branch and `/(root)` folder, then save. Push your changes to `main` to publish the HTML pages and their assets.
+
+GitHub Pages only hosts static files. Quiz and survey submissions use the local Node server described below, so they will not save responses on a GitHub Pages site.
+
 This is a local-only prototype for testing response collection. The course pages do not send data to a public service. The server listens on `127.0.0.1`; do not expose it to a network or use it to collect real learner data.
 
 ## Run it

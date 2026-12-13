@@ -341,7 +341,7 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 	});
 
 	app.get("/", (request, response) => {
-		response.sendFile(path.join(ROOT, "STRIVE Independent Learning front page.html"));
+		response.sendFile(path.join(ROOT, "index.html"));
 	});
 
 	const serveCourseFiles = express.static(ROOT, {
