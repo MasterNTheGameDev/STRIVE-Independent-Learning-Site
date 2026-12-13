@@ -1,6 +1,7 @@
 (function () {
-	const CONSENT_VERSION = "local-prototype-v1";
+	const CONSENT_VERSION = "hosted-response-v2";
 	const forms = document.querySelectorAll("form[data-course-item]");
+	const apiBaseUrl = (window.STRIVE_API_BASE_URL || "").replace(/\/+$/, "");
 
 	function optionLabel(control) {
 		const label = control.labels && control.labels[0];
@@ -59,16 +60,16 @@
 		const consent = document.createElement("section");
 		consent.className = "response-data-notice";
 		const heading = document.createElement("h2");
-		heading.textContent = "Local prototype data notice";
+		heading.textContent = "Course response data notice";
 		const notice = document.createElement("p");
-		notice.textContent = "This prototype saves submissions on this computer under a random participant ID. Some questions ask about autism, age, or personal circumstances. Use fictional test responses only; do not enter real names, contact details, or personal information.";
+		notice.textContent = "This form sends your answers to the STRIVE course API for storage. Some questions concern autism, age, or personal circumstances. Do not enter real names, contact details, or other identifying information. Only submit if you are comfortable with the course team storing your answers.";
 		const label = document.createElement("label");
 		label.className = "response-consent";
 		const checkbox = document.createElement("input");
 		checkbox.type = "checkbox";
 		checkbox.required = true;
 		checkbox.dataset.responseConsent = "true";
-		label.append(checkbox, document.createTextNode(" I agree to save this test submission locally."));
+		label.append(checkbox, document.createTextNode(" I agree to send and store this course response."));
 		consent.append(heading, notice, label);
 
 		const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
@@ -104,12 +105,12 @@
 			if (submitButton) submitButton.disabled = true;
 			status.hidden = false;
 			status.className = "submission-status";
-			status.textContent = "Saving your response on this computer…";
+			status.textContent = "Sending your response to the course API…";
 
 			try {
-				const response = await fetch("/api/submissions", {
+				const response = await fetch(`${apiBaseUrl}/api/submissions`, {
 					method: "POST",
-					credentials: "same-origin",
+					credentials: "include",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
 						courseItemId: form.dataset.courseItem,
@@ -126,10 +127,10 @@
 				}
 
 				status.className = "submission-status submission-status-success";
-				status.textContent = "Saved on this computer as test data.";
+				status.textContent = "Your response was saved.";
 			} catch (error) {
 				status.className = "submission-status submission-status-error";
-				status.textContent = "Could not save your response. Check that the local course server is running, then try again.";
+				status.textContent = "Could not save your response. Check that the course API is configured and available, then try again.";
 			} finally {
 				if (submitButton) submitButton.disabled = false;
 			}

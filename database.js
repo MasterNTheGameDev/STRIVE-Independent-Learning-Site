@@ -8,7 +8,7 @@ const DEFAULT_DATABASE_PATH = path.join(
 	".strive-course-prototype",
 	"responses.sqlite"
 );
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 function openDatabase(databasePath = DEFAULT_DATABASE_PATH) {
 	if (databasePath !== ":memory:") {
@@ -77,6 +77,25 @@ function openDatabase(databasePath = DEFAULT_DATABASE_PATH) {
 					ON answers(question_id);
 			`);
 			database.pragma("user_version = 1");
+		});
+		migrate();
+	}
+
+	if (currentVersion < 2) {
+		const migrate = database.transaction(() => {
+			database.exec(`
+				CREATE TABLE course_reviews (
+					id TEXT PRIMARY KEY,
+					username TEXT NOT NULL CHECK (length(trim(username)) BETWEEN 1 AND 40),
+					rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 10),
+					review_text TEXT NOT NULL CHECK (length(trim(review_text)) BETWEEN 1 AND 2000),
+					created_at TEXT NOT NULL
+				);
+
+				CREATE INDEX course_reviews_by_created_at
+					ON course_reviews(created_at DESC);
+			`);
+			database.pragma("user_version = 2");
 		});
 		migrate();
 	}

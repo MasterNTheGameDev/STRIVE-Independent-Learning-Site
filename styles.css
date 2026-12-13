@@ -967,6 +967,73 @@ footer {
     font-size: 1.1rem;
 }
 
+.review-form-card {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    border: 1px solid #c5e1dc;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgb(23 59 58 / 6%);
+}
+
+.review-form-card h2 {
+    margin: 0;
+    color: #173b3a;
+    font-size: 1.35rem;
+}
+
+.review-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.review-form-field {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.review-form-field label {
+    color: #20534d;
+    font-weight: 700;
+}
+
+.review-form-field input,
+.review-form-field select,
+.review-form-field textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.7rem 0.75rem;
+    border: 1px solid #91bdb5;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #173b3a;
+    font: inherit;
+}
+
+.review-form-field textarea {
+    min-height: 8rem;
+    resize: vertical;
+}
+
+.review-form-field input:focus-visible,
+.review-form-field select:focus-visible,
+.review-form-field textarea:focus-visible {
+    outline: 3px solid #78bdb1;
+    outline-offset: 2px;
+}
+
+.review-field-help {
+    margin: 0;
+    color: #587773;
+    font-size: 0.9rem;
+}
+
+.review-form .submission-status:empty {
+    display: none;
+}
+
 .forum-thread {
     overflow: hidden;
     background: #ffffff;
@@ -1112,6 +1179,14 @@ footer {
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.forum-empty {
+    padding: 1rem;
+    border: 1px dashed #91bdb5;
+    border-radius: 9px;
+    color: #456b67;
+    text-align: center;
 }
 
 .forum-reply-list .forum-post {

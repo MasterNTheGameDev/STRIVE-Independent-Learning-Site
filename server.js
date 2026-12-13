@@ -4,9 +4,14 @@ const express = require("express");
 const { DEFAULT_DATABASE_PATH, openDatabase } = require("./database");
 
 const ROOT = __dirname;
-const CONSENT_VERSION = "local-prototype-v1";
+const CONSENT_VERSION = "hosted-response-v2";
 const COOKIE_NAME = "strive_test_participant";
 const MAX_ANSWER_LENGTH = 4000;
+const MAX_REVIEW_POSTS_PER_WINDOW = 5;
+const REVIEW_POST_WINDOW_MS = 15 * 60 * 1000;
+const MAX_REVIEW_USERNAME_LENGTH = 40;
+const MAX_REVIEW_TEXT_LENGTH = 2000;
+const MAX_REVIEWS_TO_RETURN = 50;
 
 const MODULE_1_QUIZ_ANSWERS = [
 	{ fields: { q1: { choice: 2 } } },
@@ -211,21 +216,134 @@ function participantIdFromCookie(request) {
 		: null;
 }
 
-function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABASE_PATH } = {}) {
+function createApp({
+	databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABASE_PATH,
+	allowedOrigins = process.env.STRIVE_ALLOWED_ORIGINS || ""
+} = {}) {
+	const allowedOriginSet = new Set(
+		(Array.isArray(allowedOrigins) ? allowedOrigins : allowedOrigins.split(","))
+			.map((origin) => origin.trim())
+			.filter(Boolean)
+	);
+	const trustedProxyHops = process.env.TRUST_PROXY_HOPS;
+	let parsedHops = null;
+	if (trustedProxyHops) {
+		parsedHops = Number(trustedProxyHops);
+		if (!Number.isInteger(parsedHops) || parsedHops < 1) {
+			throw new Error("TRUST_PROXY_HOPS must be a positive integer.");
+		}
+	}
+
 	const database = openDatabase(databasePath);
 	const app = express();
+	const reviewPostAttempts = new Map();
 	app.disable("x-powered-by");
+	if (parsedHops !== null) {
+		app.set("trust proxy", parsedHops);
+	}
 	app.use((request, response, next) => {
 		response.setHeader("X-Content-Type-Options", "nosniff");
 		response.setHeader("X-Frame-Options", "DENY");
 		response.setHeader("Referrer-Policy", "no-referrer");
 		next();
 	});
+	app.use((request, response, next) => {
+		const origin = request.get("Origin");
+		if (!origin) return next();
+		const requestOrigin = `${request.protocol}://${request.get("host")}`;
+		const isSameOrigin = origin === requestOrigin;
+		if (!isSameOrigin && !allowedOriginSet.has(origin)) {
+			return response.status(403).json({ error: "This site is not allowed to use the course API." });
+		}
+
+		response.vary("Origin");
+		response.setHeader("Access-Control-Allow-Origin", origin);
+		response.setHeader("Access-Control-Allow-Credentials", "true");
+		response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+		response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+		if (request.method === "OPTIONS") return response.sendStatus(204);
+		return next();
+	});
 	app.use(express.json({ limit: "256kb", strict: true }));
 
 	app.get("/api/health", (request, response) => {
 		response.setHeader("Cache-Control", "no-store");
-		response.json({ status: "ok", mode: "local-prototype" });
+		response.json({ status: "ok", mode: "course-api" });
+	});
+
+	app.get("/api/reviews", (request, response) => {
+		const total = database.prepare("SELECT COUNT(*) AS count FROM course_reviews").get().count;
+		const reviews = database.prepare(`
+			SELECT id, username, rating, review_text AS reviewText, created_at AS createdAt
+			FROM course_reviews
+			ORDER BY created_at DESC, id DESC
+			LIMIT ?
+		`).all(MAX_REVIEWS_TO_RETURN);
+		response.setHeader("Cache-Control", "no-store");
+		return response.json({ reviews, total });
+	});
+
+	app.post("/api/reviews", (request, response) => {
+		const body = request.body;
+		if (!isPlainObject(body)
+			|| Object.keys(body).some((key) => !["username", "rating", "reviewText"].includes(key))
+			|| typeof body.username !== "string"
+			|| !Number.isInteger(body.rating)
+			|| typeof body.reviewText !== "string") {
+			return response.status(400).json({ error: "Enter a username, a rating, and review text." });
+		}
+
+		const username = body.username.trim();
+		const reviewText = body.reviewText.trim();
+		if (!username || username.length > MAX_REVIEW_USERNAME_LENGTH) {
+			return response.status(400).json({ error: "Username must be 1 to 40 characters." });
+		}
+		if (body.rating < 1 || body.rating > 10) {
+			return response.status(400).json({ error: "Rating must be between 1 and 10." });
+		}
+		if (!reviewText || reviewText.length > MAX_REVIEW_TEXT_LENGTH) {
+			return response.status(400).json({ error: "Review must be 1 to 2,000 characters." });
+		}
+
+		const now = Date.now();
+		const cutoff = now - REVIEW_POST_WINDOW_MS;
+		const recentPosts = (reviewPostAttempts.get(request.ip) || []).filter((postedAt) => postedAt > cutoff);
+		if (recentPosts.length >= MAX_REVIEW_POSTS_PER_WINDOW) {
+			reviewPostAttempts.set(request.ip, recentPosts);
+			return response.status(429).json({ error: "Too many reviews submitted. Please try again later." });
+		}
+		if (!reviewPostAttempts.has(request.ip) && reviewPostAttempts.size >= 5000) {
+			for (const [ip, timestamps] of reviewPostAttempts) {
+				const activeTimestamps = timestamps.filter((postedAt) => postedAt > cutoff);
+				if (activeTimestamps.length === 0) reviewPostAttempts.delete(ip);
+				else reviewPostAttempts.set(ip, activeTimestamps);
+			}
+			if (reviewPostAttempts.size >= 5000) {
+				return response.status(503).json({ error: "Review posting is temporarily busy. Please try again later." });
+			}
+		}
+
+		const review = {
+			id: crypto.randomUUID(),
+			username,
+			rating: body.rating,
+			reviewText,
+			createdAt: new Date(now).toISOString()
+		};
+		try {
+			database.prepare(`
+				INSERT INTO course_reviews (id, username, rating, review_text, created_at)
+				VALUES (?, ?, ?, ?, ?)
+			`).run(review.id, review.username, review.rating, review.reviewText, review.createdAt);
+		} catch (error) {
+			console.error("Could not save course review:", error.message);
+			return response.status(500).json({ error: "The review could not be saved." });
+		}
+
+		recentPosts.push(now);
+		reviewPostAttempts.set(request.ip, recentPosts);
+		response.setHeader("Cache-Control", "no-store");
+		return response.status(201).json({ review });
 	});
 
 	app.post("/api/submissions", (request, response) => {
@@ -242,7 +360,7 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 			return response.status(400).json({ error: "Unsupported response schema version." });
 		}
 		if (body.consentAccepted !== true || body.consentVersion !== CONSENT_VERSION) {
-			return response.status(400).json({ error: "Consent to local test storage is required." });
+			return response.status(400).json({ error: "Consent to course response storage is required." });
 		}
 		if (!isPlainObject(body.answers) || Object.keys(body.answers).length === 0) {
 			return response.status(400).json({ error: "At least one answer is required." });
@@ -322,7 +440,7 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 			const attemptNumber = createSubmission();
 			response.setHeader(
 				"Set-Cookie",
-				`${COOKIE_NAME}=${participantId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`
+				`${COOKIE_NAME}=${participantId}; HttpOnly; SameSite=${process.env.NODE_ENV === "production" ? "None; Secure" : "Strict"}; Path=/; Max-Age=31536000`
 			);
 			response.setHeader("Cache-Control", "no-store");
 			return response.status(201).json({
@@ -331,8 +449,8 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 				score
 			});
 		} catch (error) {
-			console.error("Could not save local course submission:", error.message);
-			return response.status(500).json({ error: "The submission could not be saved locally." });
+			console.error("Could not save course submission:", error.message);
+			return response.status(500).json({ error: "The submission could not be saved." });
 		}
 	});
 
@@ -361,9 +479,11 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 		const extension = path.extname(requestedPath).toLowerCase();
 		const isCoursePage = extension === ".html";
 		const isSharedScript = requestedPath === "/response-client.js";
+		const isApiConfig = requestedPath === "/api-config.js";
+		const isReviewClient = requestedPath === "/review-client.js";
 		const isCourseStyle = requestedPath === "/styles.css";
 		const isMedia = [".png", ".jpg", ".jpeg", ".svg", ".webp", ".mp4"].includes(extension);
-		if (!isCoursePage && !isSharedScript && !isCourseStyle && !isMedia) {
+		if (!isCoursePage && !isSharedScript && !isApiConfig && !isReviewClient && !isCourseStyle && !isMedia) {
 			return next();
 		}
 		return serveCourseFiles(request, response, next);
@@ -378,7 +498,7 @@ function createApp({ databasePath = process.env.STRIVE_DB_PATH || DEFAULT_DATABA
 		const status = Number.isInteger(error.status) ? error.status : 500;
 		if (status >= 500) console.error("Local server error:", error.message);
 		response.status(status).json({
-			error: status === 400 ? "Invalid request body." : "The local server could not process the request."
+			error: status === 400 ? "Invalid request body." : "The course API could not process the request."
 		});
 	});
 
@@ -390,10 +510,11 @@ if (require.main === module) {
 	if (!Number.isInteger(port) || port < 1 || port > 65535) {
 		throw new Error("PORT must be a valid TCP port.");
 	}
+	const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 	const { app } = createApp();
-	app.listen(port, "127.0.0.1", () => {
-		console.log(`STRIVE local prototype running at http://127.0.0.1:${port}`);
-		console.log(`Local responses database: ${process.env.STRIVE_DB_PATH || DEFAULT_DATABASE_PATH}`);
+	app.listen(port, host, () => {
+		console.log(`STRIVE course API listening on ${host}:${port}`);
+		console.log(`Course responses database: ${process.env.STRIVE_DB_PATH || DEFAULT_DATABASE_PATH}`);
 	});
 }
 

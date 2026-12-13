@@ -4,12 +4,14 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const test = require("node:test");
+const Database = require("better-sqlite3");
+const { openDatabase } = require("./database");
 const { CONSENT_VERSION, COURSE_ITEMS, createApp } = require("./server");
 
-async function startTestServer(t) {
+async function startTestServer(t, appOptions = {}) {
 	const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "strive-responses-"));
 	const databasePath = path.join(temporaryDirectory, "responses.sqlite");
-	const { app, database } = createApp({ databasePath });
+	const { app, database } = createApp({ ...appOptions, databasePath });
 	const server = app.listen(0, "127.0.0.1");
 	await once(server, "listening");
 	t.after(async () => {
@@ -25,6 +27,21 @@ async function startTestServer(t) {
 		url: `http://127.0.0.1:${server.address().port}`
 	};
 }
+
+test("migrates an existing database to add review storage without losing existing tables", () => {
+	const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "strive-migration-"));
+	const databasePath = path.join(temporaryDirectory, "responses.sqlite");
+	const oldDatabase = new Database(databasePath);
+	oldDatabase.exec("CREATE TABLE preserved_data (value TEXT NOT NULL); INSERT INTO preserved_data VALUES ('kept'); PRAGMA user_version = 1;");
+	oldDatabase.close();
+
+	const database = openDatabase(databasePath);
+	assert.equal(database.pragma("user_version", { simple: true }), 2);
+	assert.equal(database.prepare("SELECT value FROM preserved_data").get().value, "kept");
+	assert.equal(database.prepare("SELECT COUNT(*) AS count FROM course_reviews").get().count, 0);
+	database.close();
+	fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+});
 
 function consentedSubmission(courseItemId, kind, answers) {
 	return {
@@ -59,6 +76,28 @@ function correctQuizAnswers(questions) {
 	}
 	return answers;
 }
+
+test("course submission pages configure the public API and use known course item IDs", () => {
+	const root = __dirname;
+	const submissionPages = [];
+	for (const section of ["First lesson page", "Second lesson page"]) {
+		for (const fileName of fs.readdirSync(path.join(root, section))) {
+			if (!fileName.endsWith(".html")) continue;
+			const filePath = path.join(root, section, fileName);
+			const html = fs.readFileSync(filePath, "utf8");
+			if (!html.includes("data-course-item=")) continue;
+			submissionPages.push(html);
+
+			const configScript = html.indexOf('src="../api-config.js"');
+			const clientScript = html.indexOf('src="../response-client.js"');
+			assert.ok(configScript >= 0 && configScript < clientScript, `${fileName} must load API config before the response client`);
+			for (const [, courseItemId] of html.matchAll(/data-course-item="([^"]+)"/g)) {
+				assert.ok(Object.hasOwn(COURSE_ITEMS, courseItemId), `${fileName} uses unknown course item ${courseItemId}`);
+			}
+		}
+	}
+	assert.ok(submissionPages.length > 0);
+});
 
 test("saves a consented knowledge-check attempt and increments the participant attempt number", async (t) => {
 	const { database, url } = await startTestServer(t);
@@ -189,7 +228,113 @@ test("does not expose response records through the HTTP API", async (t) => {
 	assert.equal(response.status, 404);
 	assert.equal((await fetch(`${url}/server.js`)).status, 404);
 	assert.equal((await fetch(`${url}/package.json`)).status, 404);
+	assert.equal((await fetch(`${url}/api-config.js`)).status, 200);
+	assert.equal((await fetch(`${url}/review-client.js`)).status, 200);
 	assert.equal((await fetch(`${url}/First%20lesson%20page/STRIVE%20Module%201%20Quiz.html`)).status, 200);
+});
+
+test("creates and lists validated course reviews", async (t) => {
+	const { database, url } = await startTestServer(t);
+	const emptyList = await fetch(`${url}/api/reviews`);
+	assert.deepEqual(await emptyList.json(), { reviews: [], total: 0 });
+
+	for (const review of [
+		{ username: "   ", rating: 5, reviewText: "Helpful course" },
+		{ username: "Learner", rating: 11, reviewText: "Helpful course" },
+		{ username: "Learner", rating: 5, reviewText: "   " },
+		{ username: "x".repeat(41), rating: 5, reviewText: "Helpful course" },
+		{ username: "Learner", rating: 5, reviewText: "x".repeat(2001) }
+	]) {
+		const rejected = await fetch(`${url}/api/reviews`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(review)
+		});
+		assert.equal(rejected.status, 400);
+	}
+
+	const submitted = await fetch(`${url}/api/reviews`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({
+			username: "  Learner  ",
+			rating: 8,
+			reviewText: "<script>alert(1)</script> Useful course"
+		})
+	});
+	assert.equal(submitted.status, 201);
+	const { review } = await submitted.json();
+	assert.equal(review.username, "Learner");
+	assert.equal(review.rating, 8);
+	assert.equal(review.reviewText, "<script>alert(1)</script> Useful course");
+	assert.ok(review.id);
+	assert.ok(review.createdAt);
+	assert.equal(database.prepare("SELECT COUNT(*) AS count FROM course_reviews").get().count, 1);
+
+	const listed = await fetch(`${url}/api/reviews`);
+	assert.deepEqual(await listed.json(), { reviews: [review], total: 1 });
+});
+
+test("returns only the latest 50 reviews while preserving the total count", async (t) => {
+	const { database, url } = await startTestServer(t);
+	const insertReview = database.prepare(`
+		INSERT INTO course_reviews (id, username, rating, review_text, created_at)
+		VALUES (?, ?, ?, ?, ?)
+	`);
+	for (let index = 0; index < 51; index += 1) {
+		insertReview.run(
+			`review-${index}`,
+			`Learner ${index}`,
+			8,
+			`Review ${index}`,
+			new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString()
+		);
+	}
+
+	const response = await fetch(`${url}/api/reviews`);
+	const result = await response.json();
+	assert.equal(result.total, 51);
+	assert.equal(result.reviews.length, 50);
+	assert.equal(result.reviews[0].id, "review-50");
+	assert.equal(result.reviews[49].id, "review-1");
+});
+
+test("allows only configured frontend origins and answers CORS preflight", async (t) => {
+	const allowedOrigin = "https://course.example";
+	const { url } = await startTestServer(t, { allowedOrigins: [allowedOrigin] });
+
+	const preflight = await fetch(`${url}/api/reviews`, {
+		method: "OPTIONS",
+		headers: {
+			Origin: allowedOrigin,
+			"Access-Control-Request-Method": "POST",
+			"Access-Control-Request-Headers": "content-type"
+		}
+	});
+	assert.equal(preflight.status, 204);
+	assert.equal(preflight.headers.get("access-control-allow-origin"), allowedOrigin);
+	assert.equal(preflight.headers.get("access-control-allow-credentials"), "true");
+
+	const denied = await fetch(`${url}/api/reviews`, {
+		headers: { Origin: "https://untrusted.example" }
+	});
+	assert.equal(denied.status, 403);
+});
+
+test("limits the number of reviews one client can post in the rate window", async (t) => {
+	const { url } = await startTestServer(t);
+	for (let attempt = 0; attempt < 6; attempt += 1) {
+		const response = await fetch(`${url}/api/reviews`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: "Learner",
+				rating: 8,
+				reviewText: `Review ${attempt}`
+			})
+		});
+		assert.equal(response.status, attempt < 5 ? 201 : 429);
+	}
 });
 
 test("scores the five knowledge-check answer formats consistently", () => {

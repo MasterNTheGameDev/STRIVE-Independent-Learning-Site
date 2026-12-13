@@ -1,34 +1,48 @@
-# STRIVE-Independent-Learning-Site: local response prototype
+# STRIVE Independent Learning: course site and response API
 
-This is where I will store the files for my STRIVE project.
+This repository contains the static course pages and a Node/SQLite API for course submissions and reviews.
 
 ## Publish the static pages with GitHub Pages
 
 The repository root contains `index.html`, which GitHub Pages uses as the site's homepage. In the repository's **Settings → Pages**, set **Build and deployment** to **Deploy from a branch**, select the `main` branch and `/(root)` folder, then save. Push your changes to `main` to publish the HTML pages and their assets.
 
-GitHub Pages only hosts static files. Quiz and survey submissions use the local Node server described below, so they will not save responses on a GitHub Pages site.
+GitHub Pages hosts only static files. It cannot accept or store quiz, survey, knowledge-check, or review submissions. Those features need the separately hosted Node API described below. This project has not been deployed or connected to public storage yet.
 
-This is a local-only prototype for testing response collection. The course pages do not send data to a public service. The server listens on `127.0.0.1`; do not expose it to a network or use it to collect real learner data.
-
-## Run it
+## Run locally
 
 1. Install Node.js 20 or newer.
 2. From this folder, run `npm install`.
 3. Run `npm start`.
-4. Open `http://127.0.0.1:3000` and submit test responses.
+4. Open `http://127.0.0.1:3000`.
 
-The consent notice appears on each participating check, quiz, and survey. Continue only with fictional test answers. It explains that responses stay on this computer and may include sensitive topics. No name, email, IP address, or browser user-agent is stored. A random participant ID is kept in an HttpOnly browser cookie so repeated test attempts can be grouped.
+The local API uses the default database path below and accepts same-origin requests. The browser clients use `api-config.js`; its empty API URL means "use this site's origin."
 
-The prototype records knowledge-check answers and scores, quiz attempts/answers/scores, and survey answers. Activity pages do not yet have answer fields, so no activity submissions are captured. The database is prepared to link a participant to a future account, but this prototype has no sign-up or login.
+## Configure a GitHub Pages site and hosted API
 
-## Stored data
+1. Deploy the Node API to a host that supports Node.js and durable persistent storage. Mount that storage and set `STRIVE_DB_PATH` to a file on it. A hosted service's default filesystem may be temporary.
+2. Set `NODE_ENV=production` and set `STRIVE_ALLOWED_ORIGINS` to the exact GitHub Pages origin, such as `https://your-account.github.io` (no path or trailing slash). Multiple origins may be comma-separated. Do not use `*`.
+3. If the API is behind a trusted reverse proxy, set `TRUST_PROXY_HOPS` to the actual number of trusted proxy hops, and only if the proxy overwrites forwarded-address headers. An incorrect value can make rate limiting ineffective or apply it to all visitors.
+4. In `api-config.js`, set `window.STRIVE_API_BASE_URL` to the deployed API origin, such as `https://your-api-host.example` (no trailing slash). This is public configuration, not a secret.
+5. Test review reads/posts and quiz/survey submissions from the published HTTPS site. Production participant cookies are cross-site when the API and GitHub Pages are on different domains; browsers may restrict them, so verify repeated-attempt grouping in target browsers.
+
+SQLite is suitable for a small pilot with one API instance using a durable disk. Do not store the database on an ephemeral filesystem or share it across multiple API replicas. Back up the database and test restoration. For multi-instance deployments or higher availability, use a managed database instead.
+
+## Data collected
+
+The API stores knowledge-check answers and scores, quiz attempts/answers/scores, survey answers, and course reviews. Activity pages currently use file-upload forms and are not captured by the API; uploads are deferred pending a separate storage and privacy design.
+
+The notice on each knowledge check, quiz, and survey explains that responses are sent to the configured course API and asks the learner to agree. Some questions concern autism, age, or personal circumstances. Each course submission includes a random participant ID in an HttpOnly cookie to group repeated attempts. The API does not write IP addresses or browser user-agent strings into SQLite; the host may independently keep request logs.
+
+Reviewers do not need accounts. A username is self-selected and unverified. Usernames, ratings, review text, and timestamps are public, and reviews are published immediately. The page displays the 50 most recent reviews. The review rate limiter temporarily uses IP addresses in memory (five posts per client per 15-minute window); those addresses are not stored with reviews in SQLite.
+
+## Stored data and database path
 
 By default, SQLite stores data outside the course folder:
 
 - Windows: `%USERPROFILE%\\.strive-course-prototype\\responses.sqlite`
 - Other systems: `~/.strive-course-prototype/responses.sqlite`
 
-Each submission stores its random participant ID, course item, type, schema version, attempt number, server-calculated score (where applicable), consent version/time, submission time, and question answers. Answers are stored as JSON values to preserve text, selected-choice labels, and checkbox selections.
+Course submissions store the participant ID, course item, type, schema version, attempt number, server-calculated score (where applicable), consent version/time, submission time, and question answers. Answers are stored as JSON to preserve text, selected-choice labels, and checkbox selections. Reviews store the username, 1–10 rating, review text, and submission time.
 
 Question field names are the stored question IDs. If a form's questions or answer meanings change, increment its `data-schema-version` and update its server-side definition so exports from different versions remain interpretable.
 
@@ -41,18 +55,16 @@ npm start
 
 ## Export and delete test data
 
-Run `npm run export:responses` to print all local submissions and answers as JSON. Treat that output as sensitive; do not commit it or share real personal data.
+Run `npm run export:responses` to print course submissions and answers as JSON. Treat that output as sensitive; do not commit it or share real personal data. Reviews are stored in the same SQLite database and returned by the public reviews API, but the export command does not currently include them.
 
-To delete all prototype records, stop the server with `Ctrl+C`, then delete the SQLite database file shown at startup. SQLite may also have `-shm` and `-wal` sidecar files beside it; delete those after the server is stopped. This prototype does not provide per-learner deletion.
+To delete local records, stop the server with `Ctrl+C`, then delete the SQLite database file. SQLite may also have `-shm` and `-wal` sidecar files beside it; delete those after the server is stopped. The API does not currently provide individual review or learner deletion.
 
-There is no automatic expiration; test responses remain in the database until you delete the file.
+There is no automatic expiration; data remains in the database until it is deleted.
 
-## Before any public release
+## Before collecting real learner data
 
-This prototype is not an account system, a production database service, or a finished privacy program. Before collecting real responses, choose a hosted database/authentication service, require secure account authentication if desired, restrict administrative access, add learner-accessible deletion/export, set a retention policy, and review whether sensitive questions are necessary. Never put database credentials in browser JavaScript.
+This project is not an account system or a finished privacy program. Before collecting real responses, configure durable hosted storage, HTTPS, backups, access controls for the API host, a retention policy, learner-accessible export/deletion, and review moderation/filtering. Review the questions for necessity and obtain appropriate privacy/legal review. Usernames are not verified, and immediate publication means anyone can post. Never put database credentials in browser JavaScript.
 
 ## Tests
 
 Run `npm test` for database/API tests. Tests use temporary databases and do not touch the default response database.
-# STRIVE-Independent-Learning-Site
-This is where I will store the files for my STRIVE project.

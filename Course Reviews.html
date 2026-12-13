@@ -4,6 +4,8 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<link rel="stylesheet" href="styles.css">
+	<script src="api-config.js" defer></script>
+	<script src="review-client.js" defer></script>
 	<title>Course Reviews | STRIVE Independent Learning</title>
 </head>
 <body class="forum-page">
@@ -26,8 +28,42 @@
 		<header class="forum-intro">
 			<p class="eyebrow">STRIVE COURSE</p>
 			<h1>Course reviews</h1>
-			<p>Explore sample feedback for the course. Ratings use a 1–10 scale; all review text is Lorem Ipsum placeholder content.</p>
+			<p>Share what you thought of the course and read feedback from other learners. Your username, rating, and review will be public. Usernames are self-selected and are not verified; do not include private or identifying information. The API temporarily uses your IP address to limit spam submissions but does not save it with your review.</p>
 		</header>
+
+		<section class="review-form-card" aria-labelledby="review-form-heading">
+			<h2 id="review-form-heading">Write a review</h2>
+			<form id="review-form" class="review-form">
+				<div class="review-form-field">
+					<label for="review-username">Username</label>
+					<input id="review-username" name="username" type="text" maxlength="40" autocomplete="nickname" required>
+					<p class="review-field-help">Choose a display name. It does not need to be an account username.</p>
+				</div>
+				<div class="review-form-field">
+					<label for="review-rating">Course rating</label>
+					<select id="review-rating" name="rating" required>
+						<option value="">Select a rating</option>
+						<option value="10">10 — Excellent</option>
+						<option value="9">9</option>
+						<option value="8">8</option>
+						<option value="7">7</option>
+						<option value="6">6</option>
+						<option value="5">5 — Average</option>
+						<option value="4">4</option>
+						<option value="3">3</option>
+						<option value="2">2</option>
+						<option value="1">1 — Poor</option>
+					</select>
+				</div>
+				<div class="review-form-field">
+					<label for="review-text">Your review</label>
+					<textarea id="review-text" name="reviewText" rows="5" maxlength="2000" required></textarea>
+					<p class="review-field-help">Reviews are published immediately. Please keep your feedback respectful and avoid sharing personal information.</p>
+				</div>
+				<button class="survey-submit" type="submit">Post review</button>
+				<p id="review-status" class="submission-status" role="status" aria-live="polite"></p>
+			</form>
+		</section>
 
 		<section class="forum-thread" aria-labelledby="reviews-heading">
 			<header class="forum-thread-heading">
@@ -35,111 +71,12 @@
 					<p class="forum-category">Learner feedback</p>
 					<h2 id="reviews-heading">Reviews</h2>
 				</div>
-				<p class="forum-reply-count">10 reviews</p>
+				<p id="review-count" class="forum-reply-count" aria-live="polite">Loading reviews…</p>
 			</header>
 
 			<section class="forum-replies" aria-label="Course reviews">
-				<ol class="forum-reply-list">
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-1">
-							<header class="forum-post-header">
-								<div class="forum-avatar" aria-hidden="true">01</div>
-								<div><h3 id="reviewer-1">Reviewer 1</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 8 out of 10">8/10</span>
-							</header>
-							<div class="forum-post-content"><p>Overall, pretty good introduction to autistic adulthood! I especially liked the interactive elements and the real-world applications.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-2">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-alt" aria-hidden="true">02</div>
-								<div><h3 id="reviewer-2">Reviewer 2</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 9 out of 10">9/10</span>
-							</header>
-							<div class="forum-post-content"><p>Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Integer posuere erat a ante venenatis dapibus.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-3">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-third" aria-hidden="true">03</div>
-								<div><h3 id="reviewer-3">Reviewer 3</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 7 out of 10">7/10</span>
-							</header>
-							<div class="forum-post-content"><p>Donec sed odio dui. Cras mattis consectetur purus sit amet fermentum. Maecenas faucibus mollis interdum.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-4">
-							<header class="forum-post-header">
-								<div class="forum-avatar" aria-hidden="true">04</div>
-								<div><h3 id="reviewer-4">Reviewer 4</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 10 out of 10">10/10</span>
-							</header>
-							<div class="forum-post-content"><p>Nullam quis risus eget urna mollis ornare vel eu leo. Aenean lacinia bibendum nulla sed consectetur.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-5">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-alt" aria-hidden="true">05</div>
-								<div><h3 id="reviewer-5">Reviewer 5</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 8 out of 10">8/10</span>
-							</header>
-							<div class="forum-post-content"><p>Etiam porta sem malesuada magna mollis euismod. Aenean eu leo quam. Pellentesque ornare sem lacinia quam.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-6">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-third" aria-hidden="true">06</div>
-								<div><h3 id="reviewer-6">Reviewer 6</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 6 out of 10">6/10</span>
-							</header>
-							<div class="forum-post-content"><p>Integer posuere erat a ante venenatis dapibus posuere velit aliquet. Sed posuere consectetur est at lobortis.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-7">
-							<header class="forum-post-header">
-								<div class="forum-avatar" aria-hidden="true">07</div>
-								<div><h3 id="reviewer-7">Reviewer 7</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 9 out of 10">9/10</span>
-							</header>
-							<div class="forum-post-content"><p>Curabitur blandit tempus porttitor. Vestibulum id ligula porta felis euismod semper. Cras justo odio.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-8">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-alt" aria-hidden="true">08</div>
-								<div><h3 id="reviewer-8">Reviewer 8</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 7 out of 10">7/10</span>
-							</header>
-							<div class="forum-post-content"><p>Morbi leo risus, porta ac consectetur ac, vestibulum at eros. Maecenas sed diam eget risus varius blandit.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-9">
-							<header class="forum-post-header">
-								<div class="forum-avatar forum-avatar-third" aria-hidden="true">09</div>
-								<div><h3 id="reviewer-9">Reviewer 9</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 10 out of 10">10/10</span>
-							</header>
-							<div class="forum-post-content"><p>Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus.</p></div>
-						</article>
-					</li>
-					<li>
-						<article class="forum-post" aria-labelledby="reviewer-10">
-							<header class="forum-post-header">
-								<div class="forum-avatar" aria-hidden="true">10</div>
-								<div><h3 id="reviewer-10">Reviewer 10</h3><p class="forum-post-date">Course review</p></div>
-								<span class="forum-post-label" aria-label="Rating: 8 out of 10">8/10</span>
-							</header>
-							<div class="forum-post-content"><p>Vestibulum id ligula porta felis euismod semper. Aenean lacinia bibendum nulla sed consectetur. Donec ullamcorper nulla non metus auctor.</p></div>
-						</article>
-					</li>
+				<ol id="review-list" class="forum-reply-list" aria-live="polite">
+					<li class="forum-empty">Loading reviews…</li>
 				</ol>
 			</section>
 		</section>
