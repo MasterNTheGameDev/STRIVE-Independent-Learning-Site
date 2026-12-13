@@ -1,0 +1,15 @@
+{
+  "name": "strive-course-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local response database prototype for STRIVE Independent Learning",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "export:responses": "node scripts/export-responses.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^5.1.0"
+  }
+}
