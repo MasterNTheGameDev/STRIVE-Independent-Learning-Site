@@ -4,6 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<link rel="stylesheet" href="styles.css">
+	<script src="forum-client.js" defer></script>
 	<title>Community Forum | STRIVE Independent Learning</title>
 </head>
 <body class="forum-page">
@@ -22,16 +23,63 @@
 		<header class="forum-intro">
 			<p class="eyebrow">STRIVE COMMUNITY</p>
 			<h1>Community forum</h1>
-			<p>A place to share ideas, ask questions, and learn from one another.</p>
+			<p class="forum-description">A place to share ideas, ask questions, and learn from one another.</p>
+			<p id="forum-storage-status" class="forum-local-notice" role="status" aria-live="polite">Temporary browser-only mode: topics and replies are saved in this browser and remain after refresh until this site's data is cleared. Other visitors will not see them.</p>
 		</header>
 
-		<section class="forum-thread" aria-labelledby="thread-title">
+		<div class="forum-layout">
+			<aside class="forum-sidebar lesson-sidebar" aria-labelledby="forum-topics-heading">
+				<h2 id="forum-topics-heading">Forum topics</h2>
+				<p id="forum-topic-limit" class="module-subtitle">0 of 50 user-created topics</p>
+				<a class="forum-new-topic-link" href="#forum-topic-form">Create a post</a>
+				<nav aria-label="Forum topics">
+					<ol id="forum-topic-list" class="lesson-list forum-topic-list">
+						<li><button class="forum-topic-link current-lesson" type="button" data-topic-id="rules" aria-current="page"><span>1</span>Forum Rules</button></li>
+					</ol>
+				</nav>
+			</aside>
+
+			<div class="forum-content">
+				<section class="review-form-card forum-topic-form-card" aria-labelledby="forum-topic-form-heading">
+					<h2 id="forum-topic-form-heading">Create a post</h2>
+					<form id="forum-topic-form" class="review-form">
+						<div class="review-form-field">
+							<label for="forum-topic-username">Username</label>
+							<input id="forum-topic-username" name="username" type="text" maxlength="40" autocomplete="nickname" required>
+						</div>
+						<div class="review-form-field">
+							<label for="forum-topic-title">Post title</label>
+							<input id="forum-topic-title" name="title" type="text" maxlength="120" required>
+						</div>
+						<div class="review-form-field">
+							<label for="forum-topic-category">Category</label>
+							<select id="forum-topic-category" name="category" required>
+								<option value="">Select a category</option>
+								<option value="General">General</option>
+								<option value="Lesson Content">Lesson Content</option>
+								<option value="Quiz">Quiz</option>
+								<option value="Activity">Activity</option>
+								<option value="Survey">Survey</option>
+								<option value="Suggestions">Suggestions</option>
+								<option value="Bug Reports">Bug Reports</option>
+							</select>
+						</div>
+						<div class="review-form-field">
+							<label for="forum-topic-body">Your post</label>
+							<textarea id="forum-topic-body" name="body" rows="4" maxlength="2000" required></textarea>
+						</div>
+						<button id="forum-topic-submit" class="survey-submit" type="submit">Publish post</button>
+						<p id="forum-topic-status" class="submission-status" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
+				<section id="rules-thread" class="forum-thread" aria-labelledby="thread-title">
 			<header class="forum-thread-heading">
 				<div>
 					<p class="forum-category">General discussion</p>
 					<h2 id="thread-title">Forum Rules</h2>
 				</div>
-				<p class="forum-reply-count">3 replies</p>
+				<p id="forum-reply-count" class="forum-reply-count" aria-live="polite">3 replies</p>
 			</header>
 
 			<article class="forum-post forum-original-post" aria-labelledby="original-post-author">
@@ -118,9 +166,9 @@
 			</article>
 
 			<section class="forum-replies" aria-labelledby="replies-heading">
-				<h3 id="replies-heading">Replies <span>(3)</span></h3>
-				<ol class="forum-reply-list">
-					<li>
+				<h3 id="replies-heading">Replies <span id="forum-reply-heading-count">(3)</span></h3>
+				<ol id="forum-reply-list" class="forum-reply-list" aria-live="polite">
+					<li data-sample-reply data-reply-id="sample-david">
 						<article class="forum-post" aria-labelledby="reply-one-author">
 							<header class="forum-post-header">
 								<div class="forum-avatar forum-avatar-alt" aria-hidden="true">DJ</div>
@@ -132,9 +180,13 @@
 							<div class="forum-post-content">
 								<p>The rules seem fair and reasonable! I am excited to join this course and will be posting here frequently.</p>
 							</div>
+							<div class="forum-post-actions">
+								<button class="forum-reply-action" type="button" data-reply-to="sample-david" data-reply-username="David Joyner">Reply</button>
+							</div>
 						</article>
+						<ol id="sample-david-replies" class="forum-nested-replies" aria-label="Replies to David Joyner"></ol>
 					</li>
-					<li>
+					<li data-sample-reply data-reply-id="sample-luis">
 						<article class="forum-post" aria-labelledby="reply-two-author">
 							<header class="forum-post-header">
 								<div class="forum-avatar forum-avatar-third" aria-hidden="true">LA</div>
@@ -146,9 +198,13 @@
 							<div class="forum-post-content">
 								<p>I have a question: what exactly constitutes "hostile language"?</p>
 							</div>
+							<div class="forum-post-actions">
+								<button class="forum-reply-action" type="button" data-reply-to="sample-luis" data-reply-username="Luis Filipe Altoe">Reply</button>
+							</div>
 						</article>
+						<ol id="sample-luis-replies" class="forum-nested-replies" aria-label="Replies to Luis Filipe Altoe"></ol>
 					</li>
-					<li>
+					<li data-sample-reply data-reply-id="sample-nota" data-banned="true">
 						<article class="forum-post" aria-labelledby="reply-three-author">
 							<header class="forum-post-header">
 								<div class="forum-avatar forum-avatar-alt" aria-hidden="true">NS</div>
@@ -162,11 +218,52 @@
 								<p><strong>Link deleted for being malicious software</strong></p>
 								<p style="color:red;"><strong>This user has been banned.</strong></p>
 							</div>
+							<div class="forum-post-actions">
+								<button class="forum-reply-action" type="button" disabled aria-label="Replies are disabled because Nota Scamur is banned" title="Replies are disabled because this user has been banned">Reply</button>
+							</div>
 						</article>
 					</li>
 				</ol>
 			</section>
 		</section>
+
+				<section id="user-thread-view" class="forum-thread" aria-labelledby="selected-topic-title" hidden>
+					<header class="forum-thread-heading">
+						<div>
+							<p id="selected-topic-category" class="forum-category"></p>
+							<h2 id="selected-topic-title" tabindex="-1"></h2>
+						</div>
+						<p id="selected-topic-reply-count" class="forum-reply-count"></p>
+					</header>
+					<article id="selected-topic-post" class="forum-post forum-original-post"></article>
+					<section class="forum-replies" aria-labelledby="selected-replies-heading">
+						<h3 id="selected-replies-heading">Replies <span id="selected-reply-heading-count">(0)</span></h3>
+						<ol id="selected-reply-list" class="forum-reply-list" aria-live="polite"></ol>
+					</section>
+				</section>
+
+				<section id="forum-reply-form-card" class="review-form-card forum-reply-form-card" aria-labelledby="reply-form-heading">
+					<h2 id="reply-form-heading">Reply to Forum Rules</h2>
+					<p id="forum-reply-context" class="forum-reply-context" role="status" hidden>
+						<span id="forum-reply-context-label"></span>
+						<button id="forum-reply-cancel" class="forum-reply-cancel" type="button">Cancel reply</button>
+					</p>
+					<form id="forum-reply-form" class="review-form">
+						<div class="review-form-field">
+							<label for="forum-reply-username">Username</label>
+							<input id="forum-reply-username" name="username" type="text" maxlength="40" autocomplete="nickname" required>
+							<p class="review-field-help">Choose a display name. It does not need to be an account username.</p>
+						</div>
+						<div class="review-form-field">
+							<label for="forum-reply-text">Your reply</label>
+							<textarea id="forum-reply-text" name="replyText" rows="4" maxlength="2000" required></textarea>
+						</div>
+						<button class="survey-submit" type="submit">Post reply</button>
+						<p id="forum-reply-status" class="submission-status" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+			</div>
+		</div>
 	</main>
 
 	<footer class="lesson-footer">

@@ -28,7 +28,8 @@
 		<header class="forum-intro">
 			<p class="eyebrow">STRIVE COURSE</p>
 			<h1>Course reviews</h1>
-			<p>Share what you thought of the course and read feedback from other learners. Your username, rating, and review will be public. Usernames are self-selected and are not verified; do not include private or identifying information. The API temporarily uses your IP address to limit spam submissions but does not save it with your review.</p>
+			<p>Share what you thought of the course and read feedback from other learners. Usernames are self-selected and are not verified; do not include private or identifying information.</p>
+			<p id="review-mode-notice" class="review-mode-notice" role="status">Checking review storage mode…</p>
 		</header>
 
 		<section class="review-form-card" aria-labelledby="review-form-heading">
@@ -58,7 +59,7 @@
 				<div class="review-form-field">
 					<label for="review-text">Your review</label>
 					<textarea id="review-text" name="reviewText" rows="5" maxlength="2000" required></textarea>
-					<p class="review-field-help">Reviews are published immediately. Please keep your feedback respectful and avoid sharing personal information.</p>
+					<p class="review-field-help">Your review appears here immediately. Please keep your feedback respectful and avoid sharing personal information.</p>
 				</div>
 				<button class="survey-submit" type="submit">Post review</button>
 				<p id="review-status" class="submission-status" role="status" aria-live="polite"></p>
